@@ -141,7 +141,7 @@
     ctx.fillRect(0,0,960,1080)
     function label(text,x,y,size,color='#563a2a') {
       ctx.fillStyle = color
-      ctx.font = 'bold ' + size + 'px sans-serif'
+      ctx.font = 'bold ' + size + 'px "Gowun Batang", serif'
       ctx.fillText(text,x,y)
     }
     label('DONI    /    MONTHLY NOTES',85,123,29)
@@ -188,6 +188,50 @@
     else parent.insertBefore(box, before)
   }
   let state, answered
+  // Keep the original greeting and its click handler available after the review.
+  function refreshBubble(store, plan, meta, save, today) {
+    const bubble = document.querySelector('.home .speech-bubble')
+    if (!bubble) return
+    const old = bubble.querySelector('.dr-invite')
+    if (!plan) { old?.remove(); return }
+    if (old?.plan === plan && old.day === today) return
+    old?.remove()
+    const m = meta[plan.id]
+    const name = Array.from(plan.item || '')
+    const title = name.length > 8 ? name.slice(0,7).join('') + '…' : name.join('')
+    const invite = button('그때 고민한 ' + title + ',\n지금은 어때?  ›', event => {
+      event.stopPropagation()
+      const dialog = el('dialog', '', 'dr-dialog dr-review')
+      dialog.setAttribute('aria-label', '지난 선택 돌아보기')
+      const question = object(plan.item) + (plan.status === 'bought' ? '산' : '사지 않은') + ' 선택, 지금은 어때?'
+      dialog.append(el('small',stamp(m.day) + '의 선택'),el('strong',question))
+      const row = el('div','','dr-row')
+      for (const [value,label] of [['good','마음에 들어'],['regret','아쉬워'],['meh','잘 모르겠어'],['pass','건너뛰기']]) {
+        row.append(button(label, () => {
+          dialog.close()
+          if (answered || !store.plans.includes(plan) || meta[plan.id] !== m || m.answer || plan.satisfaction) return
+          try {
+            if (plan.status === 'bought' && value !== 'pass') store.updatePlanSatisfaction(plan.id,value)
+            m.answeredDay = day()
+            m.answer = value
+            if (!save()) throw Error('storage')
+            answered = true
+          } catch {
+            answered = true
+            window.doniAlert?.('저장 공간을 확인해 줘. 다음에 다시 물어볼 수 있어.')
+          }
+          render()
+        }))
+      }
+      dialog.append(row,button('닫기',()=>dialog.close(),'dr-close'))
+      dialog.onclose = () => dialog.remove()
+      document.body.append(dialog)
+      dialog.showModal()
+    },'dr-invite')
+    invite.plan = plan
+    invite.day = today
+    bubble.append(invite)
+  }
   function render() {
     const s = window._doniStore
     if (!s) return
@@ -204,40 +248,15 @@
       const title = month + '월 · ' + (n === 3 ? '첫 3건' : '기록한 지출 ' + n + '건')
       const message = n < 3 ? (n ? (3-n) + '건 더 기록하면 첫 요약을 볼 수 있어.' : '“어제 커피 5천 원, 기분 좋았어”처럼 적어봐.') :
         (lead ? '‘' + moods[lead] + '’으로 ' + counts[lead] + '번 기록했어.' : '어떤 순간이 기억에 남아?')
-      const p = !answered && due(s.plans, meta, today)
-      slot(home,'dr-home',[s.curKey,stats,p?.id,p?.item,answered], box => {
-        if (p) {
-          const m = meta[p.id]
-          box.append(el('small', '선택 돌아보기 · ' + stamp(m.day)),el('strong',object(p.item) +
-            (p.status === 'bought' ? '산' : '사지 않은') + ' 선택, 지금은 어때?'))
-          const row = el('div','','dr-row')
-          for (const [value,label] of [['good','마음에 들어'],['regret','아쉬워'],['meh','모르겠어'],['pass','건너뛰기']]) {
-            row.append(button(label, () => {
-              if (answered || !s.plans.includes(p) || meta[p.id] !== m) return
-              try {
-                if (p.status === 'bought' && value !== 'pass') s.updatePlanSatisfaction(p.id,value)
-              } catch { answered = 'error'; render(); return }
-              m.answeredDay = today
-              m.answer = value
-              answered = save() ? 'done' : 'error'
-              render()
-            }))
-          }
-          box.append(row)
-        } else {
-          if (answered === 'error') box.append(el('small','저장 공간을 확인해 줘. 다음에 다시 물어볼 수 있어.'))
-          box.append(button(title + (n >= 3 ? ' · ' + total.toLocaleString('ko-KR') + '원' : '') + '\n' + message,
-            () => go('돌아보기'),'dr-jump'))
-        }
-        box.append(button('살까 말까 고민하기',()=>go('살까말까'),'dr-link'))
-      },home?.querySelector('.action-btns'))
-      const entry = home?.querySelector('.btn-fill')
-      if (entry && entry.textContent !== '오늘 쓴 돈 기록하기') entry.textContent = '오늘 쓴 돈 기록하기'
+      const now = new Date()
+      const current = month === now.getMonth() + 1 && s.curYear === now.getFullYear()
+      const p = current && !answered && due(s.plans, meta, today)
+      if (home) refreshBubble(s, p, meta, save, today)
       if (report) {
         report.classList.toggle('dr-empty', !n)
         report.classList.toggle('dr-sparse', n < 3)
         slot(report,'dr-report',[s.curKey,stats],box=>{
-          box.append(el('small',n ? title + '  /  기록한 지출 기준' : title),el('strong',n ? total.toLocaleString('ko-KR') + '원' : '아직 기록이 없어'),el('p',message))
+          box.append(el('small',n ? title + '  /  기록한 지출 기준' : title),el('strong',n ? total.toLocaleString('ko-KR') + '원' : '아직 기록이 없어',n ? 'dr-amount' : ''),el('p',message))
           if (n >= 3 && Object.values(counts).some(Boolean)) {
             box.append(button('기분 결산 카드 보기',()=>share(publicCard(month,stats))))
           } else box.append(button(n ? '지출 기록하기' : '첫 지출 기록하기',()=>go('썼어요')))

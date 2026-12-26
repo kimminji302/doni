@@ -1,26 +1,38 @@
-.home:has(.dr-home){overflow-y:auto;gap:10px}
-.home:has(.dr-home) .home-center{min-height:fit-content}
-.home:has(.dr-home) .doni-char{height:clamp(80px,17vh,160px);width:auto;object-fit:contain}
-.home:has(.dr-home) .app-title{display:none}
-.dr,.dr-dialog{color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:18px;padding:16px;line-height:1.55;font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
-.dr strong,.dr small{display:block}
-.dr strong{font-size:18px;letter-spacing:-.5px}
-.dr small{font-size:12px;color:var(--sub)}
+/* Keep the original shell, title, artwork and action buttons. */
+@media (min-width:500px){
+  #app .app-shell, #doni-nl-bar{max-width:375px;margin-inline:auto}
+}
+.home{overflow-y:auto}
+.speech-bubble:has(.dr-invite)>span{display:none}
+.speech-bubble .dr-invite{
+  position:absolute;inset:0;width:100%;border:0;background:transparent;
+  white-space:pre-line;font:inherit;color:inherit;border-radius:inherit;cursor:pointer
+}
+.dr,.dr-dialog{
+  color:var(--ink);background:var(--white);border:1px solid var(--line);
+  border-radius:18px;padding:16px;font:13px/1.65 'Gowun Batang',serif;
+  word-break:keep-all;overflow-wrap:anywhere
+}
+.dr strong,.dr-review strong{display:block;font-size:16px}
+.dr small,.dr-review small{display:block;font-size:12px;color:var(--sub)}
 .dr p,.dr-dialog p{margin:6px 0 10px;white-space:pre-line}
-.dr button,.dr-dialog button,.dr-dialog a{cursor:pointer;border:0;border-radius:12px;background:#faedd7;color:#674220;padding:10px 12px;font:inherit;font-size:13px;font-weight:600;text-decoration:none;min-height:40px;display:inline-block}
-.dr-home{text-align:center;margin-bottom:12px;padding:10px}
-.dr-home strong{font-size:15px}
-.dr-home .dr-jump,.dr-home .dr-link{width:100%;background:none;white-space:pre-line;color:inherit;padding:4px;line-height:1.6}
-.dr-home .dr-jump:first-line{font-size:15px;font-weight:700}
-.dr-home .dr-link{border-radius:0;border-top:1px solid var(--line);margin-top:6px;padding-bottom:0}
-.dr-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
-.dr-row button{padding:5px}
-.dr-fact{padding:10px;margin:10px 0;font-size:13px}
-.dr-wait,.dr-empty>.section-card,.dr-empty>.detail-toggle{display:none!important}
+.dr button,.dr-dialog button,.dr-dialog a{
+  cursor:pointer;border:1px solid var(--ink);border-radius:50px;
+  background:transparent;color:var(--ink);padding:9px 14px;font:inherit;
+  font-weight:700;text-decoration:none;min-height:42px;display:inline-block
+}
+.dr-review strong{margin:8px 0 18px}
+.dr-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dr-row button{padding:6px}
+.dr-dialog .dr-close,.dr-fact button{border:0;color:var(--sub);font-weight:400;text-decoration:underline}
+.dr-fact{padding:10px 0 0;margin:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+.dr-fact p{margin-bottom:0}
+.dr-fact button{padding:6px 0}
+.dr-wait,.dr-empty>.section-card,.dr-empty>.detail-toggle,.dr-sparse>.dr-report+.section-card{display:none!important}
 .dr-report{margin:12px 0}
-.dr-report strong{font-size:26px}
-.dr-dialog{margin:auto;width:min(90vw,420px);max-height:90dvh;text-align:center}
-.dr-dialog::backdrop{background:#21150d77}
-.dr-dialog canvas{width:100%;max-height:62vh;object-fit:contain}
-.dr-dialog button,.dr-dialog a{margin:2px}
-.dr-sparse>.dr-report+.section-card{display:none!important}
+.dr-report .dr-amount{font:600 22px/1.6 Montserrat,'Gowun Batang',serif}
+.dr-report button{width:100%}
+.dr-dialog{margin:auto;width:min(90vw,355px);max-height:90dvh;text-align:center;padding:22px 16px 12px}
+.dr-dialog::backdrop{background:#21150d66}
+.dr-dialog canvas{width:100%;max-height:58vh;object-fit:contain}
+.dr-dialog>a,.dr-dialog>button{margin:4px 2px;padding-inline:12px}

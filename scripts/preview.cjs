@@ -1,6 +1,19 @@
 // Generate a standalone synthetic demo outside the web root.
 const fs = require('node:fs')
 const read = name => fs.readFileSync(name,'utf8')
+// Pass a directory containing the two @fontsource packages. No runtime requests.
+const path = require('node:path')
+const fontRoot = process.argv[3] || path.join(__dirname,'../node_modules/@fontsource')
+function embed(family, files) {
+  const base = path.join(fontRoot, family)
+  const license = read(path.join(base,'LICENSE'))
+  return '/*' + license + '*/\n' + files.map(file =>
+    read(path.join(base,file+'.css')).replace(/url\((\.\/files\/[\w.-]+\.woff2)\)/g, (_,src) =>
+      'url(data:font/woff2;base64,' + fs.readFileSync(path.join(base,src)).toString('base64') + ')')
+  ).join('\n')
+}
+const fonts = embed('gowun-batang',['400','700']) +
+  embed('montserrat',['latin-300','latin-400','latin-500','latin-600'])
 function demo() {
   const db = new Map()
   const storage = {
@@ -38,8 +51,8 @@ let html = read('index.html')
     <script>(${demo})()</script>`)
   .replace(/<script src="\/?(graduation|decision-recall).js"><\/script>/g,(_,name)=>'<script>'+read(name+'.js')+'</script>')
   .replace(/(["'])\/?doni\.gif\1/g,()=>'"data:image/gif;base64,'+fs.readFileSync('doni.gif').toString('base64')+'"')
-  .replace('</head>',()=>'<style>'+read('decision-recall.css')+'</style></head>')
-  .replace('</body>',`<div style="position:fixed;top:2px;left:50%;transform:translateX(-50%);white-space:nowrap;font:11px sans-serif;background:#fff2cf;color:#653d20;border-radius:20px;padding:4px 10px;z-index:99999">테스트 · 새로 열면 초기화　
-    <a href="#demo" onclick="location.hash='demo';location.reload();return false">예시</a>　
-    <a href="#empty" onclick="location.hash='empty';location.reload();return false">빈 화면</a></div></body>`)
+  .replace('</head>',()=>'<style>'+fonts+read('decision-recall.css')+'</style></head>')
+  .replace('</body>',`<nav aria-label="테스트 모드" style="position:fixed;top:3px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#73695d;z-index:50">테스트 · 새로 열면 초기화　
+    <a style="color:inherit" href="#demo" onclick="location.hash='demo';location.reload();return false">예시</a>　
+    <a style="color:inherit" href="#empty" onclick="location.hash='empty';location.reload();return false">빈 화면</a></nav></body>`)
 fs.writeFileSync(process.argv[2],html)
