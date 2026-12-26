@@ -1,8 +1,10 @@
-const CACHE_VERSION = 'doni-v8';
+const CACHE_VERSION = 'doni-v9';
 const STATIC_ASSETS = [
   '/',
   '/doni.gif',
   '/graduation.js',
+  '/decision-recall.js',
+  '/decision-recall.css',
   '/favicon.png',
   '/home.png',
   '/icon-512.png',
